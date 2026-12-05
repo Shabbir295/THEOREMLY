@@ -1,0 +1,247 @@
+﻿Chapter 23: Pythagoras Therorem
+Theorem 23.1
+Statement:
+In a right angle triangel, the square of the length of hypotenuse is equal to sum of the squares of the length of the other two sides.
+Page No : 176
+
+Chapter 23: Pythagoras Therorem
+Theorem 23.2
+Statement:
+(Converse of pythagoras Theorem)
+If the square of one side of triangel is equal to the sum of the squares of the other two sides, the the triangel is a right angel triangel.
+Page No: 177
+
+Chapter 24: Ratio And Proportion
+Theorem 24.1
+Statement:
+A line parallel to one side of a triangel and intersecting the other two sides, divides them proportionally
+Page No: 184
+
+Chapter 24: Ratio And Proportion
+Theorem 24.2
+Statement:
+If a line segment intersects the two sides of a triangel in the same ratio then it is parallel to the third side.
+Page No: 185-186
+
+Chapter 24: Ratio And Proportion
+Theorem 24.3
+Statement:
+The internal bisector of an angel of a triangel divides the side opposite to it in the ratio of the sides containing the angel.
+Page No: 187-188
+
+Chapter 24: Ratio And Proportion
+Theorem 24.4
+Statement:
+if two triangels are similar, the measures of their corresponding sides are proportional.
+Page No: 189-191
+
+Chapter 25: Chords Of A Circle
+Theorem 25.1
+Statement:
+One and only one circle can pass through three non-collinear points.
+Page No: 196-197
+
+Chapter 25: Chords Of A Circle
+Theorem 25.1 (Example 1)
+Statement:
+Prove that one and only one circle can pass through three vertices of a triangel
+Page No: 198
+
+Chapter 25: Chords Of A Circle
+Theorem 25.1 (Example 2)
+Statement:
+Show that one and only one circle can pass through vertices of a quadrilateral
+Page No: 198-199
+
+Chapter 25: Chords Of A Circle
+Theorem 25.2
+Statement:
+A straight line, drawn from the center of a circle to bisect a chord (which is not a diameter) is perpendicular to the chord.
+Page No: 199-200
+
+Chapter 25: Chords Of A Circle
+Theorem 25.3
+Statement:
+Perpendicular from the center of a circle to a chord bisects it.
+Page No: 200
+
+Chapter 25: Chords Of A Circle
+Theorem 25.4
+Statement:
+If two chords od a circle are congruent then they will be equidistant from the centre.
+Page No: 202
+
+Chapter 25: Chords Of A Circle
+Theorem 25.5
+Statement:
+Two chords of a circle which are equidistant from the centre are congruent.
+Page No: 203
+
+Chapter 25: Chords Of A Circle
+Theorem 25.5 (Example 1)
+Statement:
+Show that if two chords of a circle intersects each other, then the products of their lengths of segments are equal.
+Page No:203-204
+
+Chapter 25: Chords Of A Circle
+Theorem 25.5 (Example 2)
+Statement:
+Show that the largest chord in a circle is diameter.
+Page No: 204
+
+
+Chapter 26: Tangents Of A Circle
+Theorem 26.1
+Statement:
+If a line drawn perpendicular to a radial segment of a circle at its outer end point, it is tangent to the circle at that point.
+Page No: 210
+
+Chapter 26: Tangents Of A Circle
+Theorem 26.2
+Statement:
+The tangent to a circle and the radial segment joining the point of contact and the centre are perpendicular to each other.
+Page No: 210-211
+
+
+Chapter 26: Tangents Of A Circle
+Theorem 26.2 (Example 1)
+Statement:
+Show that the parallelogram circumscribing a circle is a rhombus
+Page No: 211-212
+
+Chapter 26: Tangents Of A Circle
+Theorem 26.3
+Statement:
+The two tangents, drawn to a circle from a point outside it, are equal in length
+Page No: 214
+
+Chapter 26: Tangents Of A Circle
+Theorem 26.3 (Example 1)
+Statement:
+Prove that the tangents drawn at the ends of a diameter of a circle ar parallel
+Page No: 215
+
+Chapter 26: Tangents Of A Circle
+Theorem 26.3 (Example 2)
+Statement:
+Prove that thw two direct common tangents to two circles are equal in length.
+Page No: 215
+
+Chapter 26: Tangents Of A Circle
+Theorem 26.4 (Case A)
+Statement:
+If two circle touch externally, the distance between their centres is equal to the sum of their radii
+Page No: 217
+
+Chapter 26: Tangents Of A Circle
+Theorem 26.4 (Case B)
+Statement:
+If two circles touch internally, the distance betwen their centres is equal to the difference of their radii
+Page No: 218
+
+Chapter 26: Tangents Of A Circle
+Theorem 26.4 (Case B) Example 1
+Statement:
+If three circles touch in pair externally then the perimeter of a triangel formed by joining their centres is equal to twice the sum of their radii.
+Page No: 218-219 
+
+Chapter 26: Tangents Of A Circle
+Theorem 26.4 (Case B) Example 3
+Statement:
+The two transverse common tangents to the two circles are equal in length.
+Page No: 219-220
+
+Chapter 27: Chords And Arcs
+Theorem 27.1 
+Statement:
+If two arcs of a circle (or congruent circles) are congruent then the corresponding chords are equal
+We shall prove the theorem
+1- For one circle
+2- For two congruent circles 
+Page No:224
+
+Chapter 27: Chords And Arcs
+Theorem 27.2 (Converse of theorem 1) 
+Statement:
+If two chords of a circle(or of congruent circles) are equal then their corresponding arcs (minor,magor,semi-circle) are congruent.
+Page No: 225
+
+Chapter 27: Chords And Arcs
+Theorem 27.2 (Converse of theorem 1) Example 1
+Statement:
+A point p on the circumference of a circle is equidistant from the radial segments OA  and OB prove that mAP = mBP.
+Page No:225
+
+Chapter 27: Chords And Arcs
+Theorem 27.3 
+Statement:
+Equal chords of a circle (or of congruent circles) subtend equal angles at the center (at the corresponding centers)
+We shall prove theorem:
+1- For one circle
+2- For two circle
+Page No: 226
+
+Chapter 27: Chords And Arcs
+Theorem 27.3 (Example 1) 
+Statement:
+Prove that the internal bisector of a central angle in a circle bisects the corresponding arc.
+Page No: 227
+
+Chapter 27: Chords And Arcs
+Theorem 27.3 (Example 2) 
+Statement:
+Prove that in a circle, if two diameters are perpendicular to each other then the lines joining their ends form a square.
+Page No: 228
+
+Chapter 27: Chords And Arcs
+Theorem 27.4 
+Statement:
+If the angles subtended by two chords of a circle (or
+congruent circles) at the centres (corresponding centres) are equal,
+the chord are equal
+Page No: 229
+
+Chapter 28: ANGLES IN A SEGMENT OF A CIRCLE
+Theorem 28.1
+Statement:
+The measure of a central angle of a minor are of a circle is double that of the angle
+subtended by the corresponding major arc.
+Page No: 234
+
+
+Chapter 28: ANGLES IN A SEGMENT OF A CIRCLE
+Theorem 28.2
+Statement:
+Any two angles in the same segment of a circle are equal
+Page No: 235
+
+
+Chapter 28: ANGLES IN A SEGMENT OF A CIRCLE
+Theorem 28.3 (a)
+Statement:
+The angle in a semi-circle is a right angle.
+OR
+The angle inscribed in a semi-circle is right angle
+Page No: 237
+
+Chapter 28: ANGLES IN A SEGMENT OF A CIRCLE
+Theorem 28.3 (b)
+Statement:
+The angle in a segment greater than the semi-circle is less than a right angle.
+OR
+The angle inscribed in a major arc is acute
+Page No: 237
+
+Chapter 28: ANGLES IN A SEGMENT OF A CIRCLE
+Theorem 28.3 (c)
+Statement:
+The angle in a segment less than a semi-circle is greater than a right angle.
+OR
+The angle inscribed in a minor arc is obtuse
+Page No: 238
+
+Chapter 28: ANGLES IN A SEGMENT OF A CIRCLE
+Theorem 28.4
+Statement:
+The opposite angles of any quadrilateral inscribed in a circle are supplementary.
+Page No: 239

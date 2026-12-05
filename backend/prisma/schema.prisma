@@ -1,0 +1,39 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EntryType {
+  THEOREM
+  EXAMPLE
+  CASE
+}
+
+model Theorem {
+  id                   Int       @id @default(autoincrement())
+  chapterNumber        Int
+  chapterName          String
+  theoremLabel         String
+  entryType            EntryType @default(THEOREM)
+
+  statement            String    @db.Text
+  alternativeStatements String[] @default([])
+
+  sourceText           String    @db.Text
+  sourceKey            String
+
+  pageNumber           String?
+  normalizedText       String    @db.Text
+
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@index([chapterNumber])
+  @@index([theoremLabel])
+  @@index([entryType])
+  @@index([sourceKey])
+}

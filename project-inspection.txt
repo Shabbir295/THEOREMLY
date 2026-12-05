@@ -1,0 +1,1119 @@
+ MATHBOOK AI PROJECT INSPECTION 
+
+
+========== package.json ==========
+{
+  "name": "mathbook-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mathematics textbook theorem search website",
+  "scripts": {
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev"
+  }
+}
+
+
+========== README.md ==========
+# MathBook-AI
+
+A theorem-search website for a mathematics textbook.
+
+## Stack
+- Frontend: React + Vite + Tailwind CSS
+- Backend: Node.js + Express
+- Database: SQLite + Prisma
+- Exact search: SQLite FTS5
+- Semantic search: Transformers.js
+- PDF display: PDF.js
+
+## Current data
+The original theorem list is stored at `data/source/theorem.txt`.
+It is kept unchanged as the source of truth.
+
+## Development status
+Project scaffold created. Application code and database import are the next steps.
+
+
+========== backend/package.json ==========
+
+{
+  "name": "mathbook-ai-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:seed": "node scripts/seed.js"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "prisma": "6.19.0"
+  }
+}
+
+
+========== backend/prisma/schema.prisma ==========
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EntryType {
+  THEOREM
+  EXAMPLE
+  CASE
+}
+
+model Theorem {
+  id                   Int       @id @default(autoincrement())
+  chapterNumber        Int
+  chapterName          String
+  theoremLabel         String
+  entryType            EntryType @default(THEOREM)
+
+  statement            String    @db.Text
+  alternativeStatements String[] @default([])
+
+  sourceText           String    @db.Text
+  sourceKey            String
+
+  pageNumber           String?
+  normalizedText       String    @db.Text
+
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@index([chapterNumber])
+  @@index([theoremLabel])
+  @@index([entryType])
+  @@index([sourceKey])
+}
+
+
+========== backend/scripts/seed.js ==========
+
+import 'dotenv/config';
+
+import { PrismaClient } from '@prisma/client';
+import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+import {
+  parseTheoremText
+} from '../src/services/theoremParser.js';
+
+const prisma = new PrismaClient();
+
+const sourcePath = fileURLToPath(
+  new URL('../../data/source/theorem.txt', import.meta.url)
+);
+
+async function main() {
+  console.log('\n========== MathBook AI Import ==========\n');
+
+  // 1. Read source file
+  console.log('Reading theorem.txt...');
+
+  const content = await readFile(sourcePath, 'utf8');
+
+  // 2. Parse entries
+  const entries = parseTheoremText(content);
+
+  if (!entries.length) {
+    throw new Error(
+      'No entries found. Check theorem.txt format.'
+    );
+  }
+
+  console.log(`Found ${entries.length} entries.\n`);
+
+  let created = 0;
+  let updated = 0;
+  let failed = 0;
+
+  // 3. Import entries
+  for (const entry of entries) {
+    try {
+      const sourceKey = createHash('sha256')
+        .update(
+          `${entry.chapterNumber}|${entry.theoremLabel}|${entry.sourceText}`
+        )
+        .digest('hex');
+
+      const record = {
+        ...entry,
+        sourceKey
+      };
+
+      // sourceKey is NOT unique
+      const existing = await prisma.theorem.findFirst({
+        where: {
+          sourceKey
+        },
+        orderBy: {
+          id: 'asc'
+        }
+      });
+
+      if (existing) {
+        await prisma.theorem.update({
+          where: {
+            id: existing.id
+          },
+          data: record
+        });
+
+        updated++;
+      } else {
+        await prisma.theorem.create({
+          data: record
+        });
+
+        created++;
+      }
+    } catch (error) {
+      failed++;
+
+      console.error(
+        `Failed: ${entry.theoremLabel}`,
+        error.message
+      );
+    }
+  }
+
+  // 4. Database summary
+  const total = await prisma.theorem.count();
+
+  console.log('\n========== Import Summary ==========');
+  console.log(`Parsed entries: ${entries.length}`);
+  console.log(`Created: ${created}`);
+  console.log(`Updated: ${updated}`);
+  console.log(`Failed: ${failed}`);
+  console.log(`Database total: ${total}`);
+  console.log('====================================\n');
+
+  if (failed > 0) {
+    throw new Error(
+      `${failed} entries could not be imported.`
+    );
+  }
+
+  console.log('MathBook AI import completed successfully!');
+}
+
+main()
+  .catch(error => {
+    console.error('\nImport failed:', error.message);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
+
+
+========== backend/src/app.js ==========
+
+import express from 'express';
+import cors from 'cors';
+
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+app.get('/api/health', (req, res) => {
+  res.json({
+    success: true,
+    message: 'MathBook AI API is running'
+  });
+});
+
+export default app;
+
+
+========== backend/src/server.js ==========
+
+import 'dotenv/config';
+import app from './app.js';
+
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, () => {
+  console.log(`MathBook AI API running at http://localhost:${PORT}`);
+});
+
+
+========== backend/src/services/theoremParser.js ==========
+
+const CHAPTER_REGEX = /^Chapter\s+(\d+)\s*:\s*(.+?)\s*$/i;
+
+const ENTRY_REGEX = /^Theorem\s+(.+)$/i;
+
+const PAGE_REGEX = /^Page\s*No\s*:?\s*(.*?)\s*$/i;
+
+export function normalizeText(text) {
+  return String(text || '')
+    .toLowerCase()
+    .normalize('NFKC')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function getEntryType(label) {
+  if (/\bexample\b/i.test(label)) {
+    return 'EXAMPLE';
+  }
+
+  if (/\bcase\b/i.test(label)) {
+    return 'CASE';
+  }
+
+  return 'THEOREM';
+}
+
+function extractPageNumber(lines) {
+  for (const line of lines) {
+    const match = line.trim().match(PAGE_REGEX);
+
+    if (match && match[1]) {
+      return match[1].trim();
+    }
+  }
+
+  return null;
+}
+
+function extractAlternatives(lines) {
+  const alternatives = [];
+  let current = [];
+
+  for (const line of lines) {
+    if (/^\s*OR\s*$/i.test(line)) {
+      const value = current.join('\n').trim();
+
+      if (value) {
+        alternatives.push(value);
+      }
+
+      current = [];
+    } else {
+      current.push(line);
+    }
+  }
+
+  const lastValue = current.join('\n').trim();
+
+  if (lastValue) {
+    alternatives.push(lastValue);
+  }
+
+  return alternatives;
+}
+
+function cleanStatement(lines, theoremLabel) {
+  return lines
+    .filter(line => {
+      const value = line.trim();
+
+      if (!value) return true;
+
+      // Remove heading repetition
+      if (ENTRY_REGEX.test(value)) return false;
+
+      // Remove page number
+      if (PAGE_REGEX.test(value)) return false;
+
+      // Remove theorem proof-outline instructions
+      if (/^we shall prove (the )?theorem\s*:?$/i.test(value)) {
+        return false;
+      }
+
+      // Remove numbered proof-outline lines
+      if (/^\d+\s*[-.)]\s*for\s+/i.test(value)) {
+        return false;
+      }
+
+      return true;
+    })
+    .join('\n')
+    .trim();
+}
+
+export function parseTheoremText(content) {
+  const lines = String(content || '')
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n?/g, '\n')
+    .split('\n');
+
+  const entries = [];
+
+  let currentChapter = null;
+  let currentEntry = null;
+
+  function saveEntry() {
+    if (!currentEntry || !currentChapter) return;
+
+    const statementLines = currentEntry.statementLines;
+
+    const cleanedLines = cleanStatement(
+      statementLines,
+      currentEntry.theoremLabel
+    );
+
+    const alternatives = extractAlternatives(
+      cleanedLines.split('\n')
+    );
+
+    const statement = alternatives.shift() || '';
+
+    const sourceText = currentEntry.sourceLines
+      .join('\n')
+      .trim();
+
+    const normalizedText = normalizeText([
+      currentEntry.theoremLabel,
+      currentChapter.chapterName,
+      statement,
+      ...alternatives
+    ].join(' '));
+
+    entries.push({
+      chapterNumber: currentChapter.chapterNumber,
+      chapterName: currentChapter.chapterName,
+      theoremLabel: currentEntry.theoremLabel,
+      entryType: getEntryType(currentEntry.theoremLabel),
+      statement,
+      alternativeStatements: alternatives,
+      pageNumber: extractPageNumber(currentEntry.sourceLines),
+      sourceText,
+      normalizedText
+    });
+
+    currentEntry = null;
+  }
+
+  for (const line of lines) {
+    const chapterMatch = line.trim().match(CHAPTER_REGEX);
+
+    if (chapterMatch) {
+      saveEntry();
+
+      currentChapter = {
+        chapterNumber: Number(chapterMatch[1]),
+        chapterName: chapterMatch[2].trim()
+      };
+
+      continue;
+    }
+
+    const entryMatch = line.trim().match(ENTRY_REGEX);
+
+    if (entryMatch && currentChapter) {
+      saveEntry();
+
+      currentEntry = {
+        theoremLabel: line.trim(),
+        statementLines: [],
+        sourceLines: [line]
+      };
+
+      continue;
+    }
+
+    if (currentEntry) {
+      currentEntry.sourceLines.push(line);
+
+      if (!PAGE_REGEX.test(line.trim())) {
+        currentEntry.statementLines.push(line);
+      }
+    }
+  }
+
+  saveEntry();
+
+  return entries;
+}
+
+
+========== frontend/package.json ==========
+
+{
+  "name": "mathbook-ai-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "framer-motion": "^12.0.0",
+    "lucide-react": "^0.468.0",
+    "pdfjs-dist": "^5.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "tailwindcss": "^4.0.0",
+    "vite": "^6.0.0"
+  }
+}
+
+
+========== frontend/vite.config.js ==========
+
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  server: {
+    port: 5173,
+    proxy: {
+      '/api': 'http://localhost:5000'
+    }
+  }
+});
+
+
+========== frontend/src/App.jsx ==========
+
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  Search,
+  BookOpen,
+  Sparkles,
+  ArrowRight,
+  GraduationCap,
+  ChevronRight,
+  Command,
+  BrainCircuit,
+  FileText,
+  Github,
+  Menu,
+  X
+} from 'lucide-react';
+
+const chapters = [
+  { number: 23, name: 'Pythagoras Theorem', count: 2 },
+  { number: 24, name: 'Ratio and Proportion', count: 4 },
+  { number: 25, name: 'Chords of a Circle', count: 8 },
+  { number: 26, name: 'Tangents of a Circle', count: 9 },
+  { number: 27, name: 'Chords and Arcs', count: 8 },
+  { number: 28, name: 'Angles in a Segment', count: 7 }
+];
+
+const examples = [
+  'Pythagoras theorem',
+  'Equal chords of a circle',
+  'Angles in the same segment'
+];
+
+export default function App() {
+  const [query, setQuery] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    if (!query.trim()) return;
+
+    // Search API will be connected in a later step.
+    console.log('Search query:', query);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#080b16] text-slate-100">
+
+      {/* Navbar */}
+      <nav className="sticky top-0 z-50 border-b border-white/[0.07] bg-[#080b16]/90 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
+
+          <a href="#" className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600">
+              <BookOpen size={21} />
+            </div>
+
+            <div>
+              <h1 className="text-lg font-bold tracking-tight">
+                MathBook<span className="text-violet-400"> AI</span>
+              </h1>
+              <p className="text-[10px] tracking-[2px] text-slate-500">
+                KNOWLEDGE ENGINE
+              </p>
+            </div>
+          </a>
+
+          <div className="hidden items-center gap-8 text-sm text-slate-400 md:flex">
+            <a href="#home" className="transition hover:text-white">Home</a>
+            <a href="#chapters" className="transition hover:text-white">Chapters</a>
+            <a href="#about" className="transition hover:text-white">About</a>
+          </div>
+
+          <div className="hidden items-center gap-3 md:flex">
+            <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-xs text-emerald-400">
+              ● Local Search
+            </span>
+          </div>
+
+          <button
+            className="md:hidden"
+            onClick={() => setMenuOpen(!menuOpen)}
+            aria-label="Toggle menu"
+          >
+            {menuOpen ? <X /> : <Menu />}
+          </button>
+        </div>
+
+        {menuOpen && (
+          <div className="flex flex-col gap-4 border-t border-white/10 px-6 py-5 text-sm text-slate-300 md:hidden">
+            <a href="#home" onClick={() => setMenuOpen(false)}>Home</a>
+            <a href="#chapters" onClick={() => setMenuOpen(false)}>Chapters</a>
+            <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
+          </div>
+        )}
+      </nav>
+
+      {/* Hero */}
+      <main id="home" className="relative overflow-hidden">
+
+        <div className="pointer-events-none absolute left-1/2 top-0 h-[500px] w-[700px] -translate-x-1/2 rounded-full bg-violet-700/10 blur-[130px]" />
+
+        <section className="relative mx-auto max-w-5xl px-6 pb-20 pt-28 text-center">
+
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="mx-auto mb-8 inline-flex items-center gap-2 rounded-full border border-violet-400/20 bg-violet-400/[0.07] px-4 py-2 text-xs text-violet-300"
+          >
+            <Sparkles size={14} />
+            Your Personal Mathematics Knowledge Engine
+          </motion.div>
+
+          <motion.h2
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7 }}
+            className="text-4xl font-bold leading-tight tracking-tight sm:text-6xl lg:text-7xl"
+          >
+            Every Theorem.
+            <br />
+            <span className="bg-gradient-to-r from-violet-400 via-purple-300 to-blue-400 bg-clip-text text-transparent">
+              One Search Away.
+            </span>
+          </motion.h2>
+
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.3 }}
+            className="mx-auto mt-7 max-w-2xl text-base leading-8 text-slate-400 sm:text-lg"
+          >
+            Find mathematics theorems instantly. Search using original
+            statements or your own words and discover the exact textbook reference.
+          </motion.p>
+
+          {/* Search */}
+          <motion.form
+            onSubmit={handleSearch}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 }}
+            className="mx-auto mt-12 flex max-w-3xl flex-col gap-3 rounded-2xl border border-white/10 bg-[#111626] p-3 shadow-2xl shadow-violet-950/20 sm:flex-row"
+          >
+            <div className="flex flex-1 items-center gap-3 px-3">
+              <Search className="shrink-0 text-violet-400" size={23} />
+
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search any mathematics theorem..."
+                className="w-full bg-transparent py-3 text-sm text-white outline-none placeholder:text-slate-500 sm:text-base"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-7 py-4 text-sm font-semibold transition hover:bg-violet-500"
+            >
+              Search Theorems
+              <ArrowRight size={17} />
+            </button>
+          </motion.form>
+
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+            <span className="mr-1 text-xs text-slate-500">Try:</span>
+
+            {examples.map((example) => (
+              <button
+                key={example}
+                onClick={() => setQuery(example)}
+                className="rounded-full border border-white/10 px-3 py-2 text-xs text-slate-400 transition hover:border-violet-400/40 hover:text-violet-300"
+              >
+                {example}
+              </button>
+            ))}
+          </div>
+
+          {/* Features */}
+          <div className="mt-20 grid grid-cols-1 gap-4 text-left sm:grid-cols-3">
+
+            {[
+              {
+                icon: BrainCircuit,
+                title: 'Semantic Search',
+                description: 'Find theorems even when wording is different.'
+              },
+              {
+                icon: FileText,
+                title: 'Original References',
+                description: 'Discover theorem numbers and printed pages.'
+              },
+              {
+                icon: BookOpen,
+                title: 'Textbook Access',
+                description: 'View the corresponding original PDF page.'
+              }
+            ].map((feature, index) => (
+              <motion.div
+                key={feature.title}
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.5 + index * 0.15 }}
+                className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-6 transition hover:border-violet-400/30"
+              >
+                <feature.icon className="mb-5 text-violet-400" size={25} />
+
+                <h3 className="font-semibold">{feature.title}</h3>
+
+                <p className="mt-2 text-sm leading-6 text-slate-500">
+                  {feature.description}
+                </p>
+              </motion.div>
+            ))}
+
+          </div>
+        </section>
+
+        {/* Chapters */}
+        <section id="chapters" className="border-t border-white/[0.07] bg-[#0b0f1c] px-6 py-20">
+
+          <div className="mx-auto max-w-6xl">
+
+            <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <p className="mb-3 text-xs font-semibold uppercase tracking-[3px] text-violet-400">
+                  Explore Knowledge
+                </p>
+
+                <h2 className="text-3xl font-bold">Browse Chapters</h2>
+
+                <p className="mt-3 text-sm text-slate-500">
+                  Explore mathematics theorems chapter by chapter.
+                </p>
+              </div>
+
+              <span className="text-sm text-slate-500">
+                Chapters 23 — 28
+              </span>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+              {chapters.map((chapter, index) => (
+                <motion.div
+                  key={chapter.number}
+                  initial={{ opacity: 0, y: 15 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: index * 0.08 }}
+                  className="group rounded-2xl border border-white/[0.07] bg-[#111626] p-6 transition hover:-translate-y-1 hover:border-violet-400/30"
+                >
+                  <div className="mb-6 flex items-center justify-between">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-500/10 font-bold text-violet-300">
+                      {chapter.number}
+                    </span>
+
+                    <ChevronRight className="text-slate-600 transition group-hover:translate-x-1 group-hover:text-violet-400" />
+                  </div>
+
+                  <h3 className="font-semibold">{chapter.name}</h3>
+
+                  <p className="mt-3 text-xs text-slate-500">
+                    {chapter.count} source entries
+                  </p>
+                </motion.div>
+              ))}
+
+            </div>
+          </div>
+        </section>
+
+        {/* About */}
+        <section id="about" className="px-6 py-20">
+          <div className="mx-auto max-w-4xl rounded-3xl border border-violet-400/10 bg-gradient-to-br from-violet-500/[0.09] to-blue-500/[0.03] p-10 text-center sm:p-14">
+
+            <GraduationCap className="mx-auto mb-5 text-violet-400" size={38} />
+
+            <h2 className="text-2xl font-bold sm:text-3xl">
+              Mathematics Made Discoverable.
+            </h2>
+
+            <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-slate-400">
+              MathBook AI is designed to make textbook theorem discovery
+              easier through intelligent search and reliable textbook references.
+            </p>
+
+          </div>
+        </section>
+
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t border-white/[0.07] px-6 py-8">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
+
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <BookOpen size={18} className="text-violet-400" />
+            MathBook AI
+          </div>
+
+          <p className="text-xs text-slate-600">
+            Mathematics Theorem Search Platform
+          </p>
+
+          <span className="text-xs text-slate-500">
+            Built for learning.
+          </span>
+
+        </div>
+      </footer>
+
+    </div>
+  );
+}
+
+
+========== frontend/src/main.jsx ==========
+
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App.jsx';
+import './index.css';
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+
+
+========== frontend/src/index.css ==========
+
+@import "tailwindcss";
+
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  color: #f8fafc;
+  background: #080b16;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: #080b16;
+}
+
+button, input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: #8b5cf6;
+  color: white;
+}
+
+
+========== data/source/theorem.txt ==========
+Chapter 23: Pythagoras Therorem
+Theorem 23.1
+Statement:
+In a right angle triangel, the square of the length of hypotenuse is equal to sum of the squares of the length of the other two sides.
+Page No : 176
+
+Chapter 23: Pythagoras Therorem
+Theorem 23.2
+Statement:
+(Converse of pythagoras Theorem)
+If the square of one side of triangel is equal to the sum of the squares of the other two sides, the the triangel is a right angel triangel.
+Page No: 177
+
+Chapter 24: Ratio And Proportion
+Theorem 24.1
+Statement:
+A line parallel to one side of a triangel and intersecting the other two sides, divides them proportionally
+Page No: 184
+
+Chapter 24: Ratio And Proportion
+Theorem 24.2
+Statement:
+If a line segment intersects the two sides of a triangel in the same ratio then it is parallel to the third side.
+Page No: 185-186
+
+Chapter 24: Ratio And Proportion
+Theorem 24.3
+Statement:
+The internal bisector of an angel of a triangel divides the side opposite to it in the ratio of the sides containing the angel.
+Page No: 187-188
+
+Chapter 24: Ratio And Proportion
+Theorem 24.4
+Statement:
+if two triangels are similar, the measures of their corresponding sides are proportional.
+Page No: 189-191
+
+Chapter 25: Chords Of A Circle
+Theorem 25.1
+Statement:
+One and only one circle can pass through three non-collinear points.
+Page No: 196-197
+
+Chapter 25: Chords Of A Circle
+Theorem 25.1 (Example 1)
+Statement:
+Prove that one and only one circle can pass through three vertices of a triangel
+Page No: 198
+
+Chapter 25: Chords Of A Circle
+Theorem 25.1 (Example 2)
+Statement:
+Show that one and only one circle can pass through vertices of a quadrilateral
+Page No: 198-199
+
+Chapter 25: Chords Of A Circle
+Theorem 25.2
+Statement:
+A straight line, drawn from the center of a circle to bisect a chord (which is not a diameter) is perpendicular to the chord.
+Page No: 199-200
+
+Chapter 25: Chords Of A Circle
+Theorem 25.3
+Statement:
+Perpendicular from the center of a circle to a chord bisects it.
+Page No: 200
+
+Chapter 25: Chords Of A Circle
+Theorem 25.4
+Statement:
+If two chords od a circle are congruent then they will be equidistant from the centre.
+Page No: 202
+
+Chapter 25: Chords Of A Circle
+Theorem 25.5
+Statement:
+Two chords of a circle which are equidistant from the centre are congruent.
+Page No: 203
+
+Chapter 25: Chords Of A Circle
+Theorem 25.5 (Example 1)
+Statement:
+Show that if two chords of a circle intersects each other, then the products of their lengths of segments are equal.
+Page No:203-204
+
+Chapter 25: Chords Of A Circle
+Theorem 25.5 (Example 2)
+Statement:
+Show that the largest chord in a circle is diameter.
+Page No: 204
+
+
+Chapter 26: Tangents Of A Circle
+Theorem 26.1
+Statement:
+If a line drawn perpendicular to a radial segment of a circle at its outer end point, it is tangent to the circle at that point.
+Page No: 210
+
+Chapter 26: Tangents Of A Circle
+Theorem 26.2
+Statement:
+The tangent to a circle and the radial segment joining the point of contact and the centre are perpendicular to each other.
+Page No: 210-211
+
+
+Chapter 26: Tangents Of A Circle
+Theorem 26.2 (Example 1)
+Statement:
+Show that the parallelogram circumscribing a circle is a rhombus
+Page No: 211-212
+
+Chapter 26: Tangents Of A Circle
+Theorem 26.3
+Statement:
+The two tangents, drawn to a circle from a point outside it, are equal in length
+Page No: 214
+
+Chapter 26: Tangents Of A Circle
+Theorem 26.3 (Example 1)
+Statement:
+Prove that the tangents drawn at the ends of a diameter of a circle ar parallel
+Page No: 215
+
+Chapter 26: Tangents Of A Circle
+Theorem 26.3 (Example 2)
+Statement:
+Prove that thw two direct common tangents to two circles are equal in length.
+Page No: 215
+
+Chapter 26: Tangents Of A Circle
+Theorem 26.4 (Case A)
+Statement:
+If two circle touch externally, the distance between their centres is equal to the sum of their radii
+Page No: 217
+
+Chapter 26: Tangents Of A Circle
+Theorem 26.4 (Case B)
+Statement:
+If two circles touch internally, the distance betwen their centres is equal to the difference of their radii
+Page No: 218
+
+Chapter 26: Tangents Of A Circle
+Theorem 26.4 (Case B) Example 1
+Statement:
+If three circles touch in pair externally then the perimeter of a triangel formed by joining their centres is equal to twice the sum of their radii.
+Page No: 218-219 
+
+Chapter 26: Tangents Of A Circle
+Theorem 26.4 (Case B) Example 3
+Statement:
+The two transverse common tangents to the two circles are equal in length.
+Page No: 219-220
+
+Chapter 27: Chords And Arcs
+Theorem 27.1 
+Statement:
+If two arcs of a circle (or congruent circles) are congruent then the corresponding chords are equal
+We shall prove the theorem
+1- For one circle
+2- For two congruent circles 
+Page No:224
+
+Chapter 27: Chords And Arcs
+Theorem 27.2 (Converse of theorem 1) 
+Statement:
+If two chords of a circle(or of congruent circles) are equal then their corresponding arcs (minor,magor,semi-circle) are congruent.
+Page No: 225
+
+Chapter 27: Chords And Arcs
+Theorem 27.2 (Converse of theorem 1) Example 1
+Statement:
+A point p on the circumference of a circle is equidistant from the radial segments OA  and OB prove that mAP = mBP.
+Page No:225
+
+Chapter 27: Chords And Arcs
+Theorem 27.3 
+Statement:
+Equal chords of a circle (or of congruent circles) subtend equal angles at the center (at the corresponding centers)
+We shall prove theorem:
+1- For one circle
+2- For two circle
+Page No: 226
+
+Chapter 27: Chords And Arcs
+Theorem 27.3 (Example 1) 
+Statement:
+Prove that the internal bisector of a central angle in a circle bisects the corresponding arc.
+Page No: 227
+
+Chapter 27: Chords And Arcs
+Theorem 27.3 (Example 2) 
+Statement:
+Prove that in a circle, if two diameters are perpendicular to each other then the lines joining their ends form a square.
+Page No: 228
+
+Chapter 27: Chords And Arcs
+Theorem 27.4 
+Statement:
+If the angles subtended by two chords of a circle (or
+congruent circles) at the centres (corresponding centres) are equal,
+the chord are equal
+Page No: 229
+
+Chapter 28: ANGLES IN A SEGMENT OF A CIRCLE
+Theorem 28.1
+Statement:
+The measure of a central angle of a minor are of a circle is double that of the angle
+subtended by the corresponding major arc.
+Page No: 234
+
+
+Chapter 28: ANGLES IN A SEGMENT OF A CIRCLE
+Theorem 28.2
+Statement:
+Any two angles in the same segment of a circle are equal
+Page No: 235
+
+
+Chapter 28: ANGLES IN A SEGMENT OF A CIRCLE
+Theorem 28.3 (a)
+Statement:
+The angle in a semi-circle is a right angle.
+OR
+The angle inscribed in a semi-circle is right angle
+Page No: 237
+
+Chapter 28: ANGLES IN A SEGMENT OF A CIRCLE
+Theorem 28.3 (b)
+Statement:
+The angle in a segment greater than the semi-circle is less than a right angle.
+OR
+The angle inscribed in a major arc is acute
+Page No: 237
+
+Chapter 28: ANGLES IN A SEGMENT OF A CIRCLE
+Theorem 28.3 (c)
+Statement:
+The angle in a segment less than a semi-circle is greater than a right angle.
+OR
+The angle inscribed in a minor arc is obtuse
+Page No: 238
+
+Chapter 28: ANGLES IN A SEGMENT OF A CIRCLE
+Theorem 28.4
+Statement:
+The opposite angles of any quadrilateral inscribed in a circle are supplementary.
+Page No: 239
