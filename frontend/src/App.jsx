@@ -667,7 +667,7 @@ useEffect(() => {
 
     try {
       const response = await fetch(
-        `/api/theorems/search?q=${encodeURIComponent(cleanQuery)}`
+        `https://theoremly-backend.vercel.app/api/theorems/search?q=${encodeURIComponent(cleanQuery)}`
       );
 
       const responseText = await response.text();
