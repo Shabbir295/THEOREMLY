@@ -8,6 +8,10 @@ import {
   BookMarked,
   Layers3,
   X,
+  Share2,
+  Copy,
+  Check,
+  MessageCircle,
   LoaderCircle,
   AlertCircle,
   CheckCircle2,
@@ -635,6 +639,104 @@ function SuggestionCard({ item, index }) {
   );
 }
 
+
+function ShareButton({ footer = false }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const websiteUrl = window.location.origin;
+  const shareText = "Discover THEOREMLY — Find mathematics theorems and their textbook references.";
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(websiteUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      const textArea = document.createElement("textarea");
+      textArea.value = websiteUrl;
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand("copy");
+      textArea.remove();
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const shareLinks = [
+    {
+      name: "WhatsApp",
+      url: `https://wa.me/?text=${encodeURIComponent(shareText + " " + websiteUrl)}`,
+    },
+    {
+      name: "Facebook",
+      url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(websiteUrl)}`,
+    },
+    {
+      name: "Threads",
+      url: `https://www.threads.net/intent/post?text=${encodeURIComponent(shareText + " " + websiteUrl)}`,
+    },
+    {
+      name: "X (Twitter)",
+      url: `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(websiteUrl)}`,
+    },
+  ];
+
+  return (
+    <div className={`relative ${footer ? "" : "inline-flex"}`}>
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        className="inline-flex items-center justify-center gap-2 border border-[#62543D] px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.13em] text-[#D8C6A7] transition-all hover:border-[#B18B55] hover:bg-[#B18B55] hover:text-[#171916]"
+      >
+        <Share2 size={14} />
+        {footer ? "Share THEOREMLY" : "Share"}
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-full z-[60] mt-3 w-56 border border-[#49483D] bg-[#22241E] p-3 shadow-[0_15px_40px_rgba(0,0,0,0.45)]">
+          <p className="mb-3 px-2 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#C6A878]">
+            Share THEOREMLY
+          </p>
+
+          <button
+            type="button"
+            onClick={copyLink}
+            className="flex w-full items-center gap-3 px-3 py-3 text-left text-[12px] text-[#EAE5D9] transition-colors hover:bg-[#34372F]"
+          >
+            {copied ? <Check size={16} /> : <Copy size={16} />}
+            {copied ? "Link copied!" : "Copy website link"}
+          </button>
+
+          {shareLinks.map((item) => (
+            <button
+              key={item.name}
+              type="button"
+              onClick={() => window.open(item.url, "_blank", "noopener,noreferrer")}
+              className="flex w-full items-center gap-3 px-3 py-3 text-left text-[12px] text-[#EAE5D9] transition-colors hover:bg-[#34372F]"
+            >
+              <MessageCircle size={16} />
+              {item.name}
+            </button>
+          ))}
+
+          <button
+            type="button"
+            onClick={copyLink}
+            className="flex w-full items-center gap-3 px-3 py-3 text-left text-[12px] text-[#EAE5D9] transition-colors hover:bg-[#34372F]"
+          >
+            <Copy size={16} />
+            Instagram — Copy link
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
 export default function App() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
@@ -794,6 +896,10 @@ if (data.results.length > 0) {
             Find a theorem <ArrowUpRight size={13} />
           </a>
 
+          <div className="hidden md:block">
+            <ShareButton />
+          </div>
+
           <button
             type="button"
             onClick={() => setMobileMenuOpen((value) => !value)}
@@ -831,6 +937,10 @@ if (data.results.length > 0) {
                     {label}
                   </a>
                 ))}
+
+                <div className="border-t border-[#34372F] py-4">
+                    <ShareButton />
+                </div>
               </div>
             </motion.nav>
           )}
@@ -1388,6 +1498,8 @@ if (data.results.length > 0) {
           >
             Back to top <ArrowUpRight size={13} />
           </a>
+
+          <ShareButton footer />
         </div>
         <div className="border-t border-[#2D3029] py-4 text-center text-[9px] tracking-wide text-[#77776B]">
           THEOREMLY · Mathematics reference project
