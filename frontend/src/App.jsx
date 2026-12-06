@@ -642,30 +642,17 @@ function SuggestionCard({ item, index }) {
 
 
 
+
 function ShareButton({ footer = false }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const websiteUrl = "https://theoremly-ai.vercel.app";
-  const shareText =
-    "Discover THEOREMLY — Find mathematics theorems and their textbook references.";
-
-  useEffect(() => {
-    if (!open) return;
-
-    const closeOnEscape = (event) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-
-    document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [open]);
+  const shareText = "Discover THEOREMLY — Find mathematics theorems.";
 
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(websiteUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2200);
     } catch {
       const input = document.createElement("textarea");
       input.value = websiteUrl;
@@ -673,99 +660,96 @@ function ShareButton({ footer = false }) {
       input.select();
       document.execCommand("copy");
       input.remove();
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2200);
     }
+
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2200);
   };
 
   const platforms = [
     {
       name: "WhatsApp",
-      color: "#25D366",
-      url: `https://wa.me/?text=${encodeURIComponent(
-        shareText + " " + websiteUrl
-      )}`,
-    },
-    {
-      name: "Instagram",
-      color: "#E4405F",
-      instagram: true,
+      icon: "whatsapp",
+      url: `https://wa.me/?text=${encodeURIComponent(shareText + " " + websiteUrl)}`,
     },
     {
       name: "Facebook",
-      color: "#1877F2",
-      url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
-        websiteUrl
-      )}`,
+      icon: "facebook",
+      url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(websiteUrl)}`,
     },
     {
       name: "Threads",
-      color: "#FFFFFF",
-      url: `https://www.threads.net/intent/post?text=${encodeURIComponent(
-        shareText + " " + websiteUrl
-      )}`,
+      icon: "threads",
+      url: `https://www.threads.net/intent/post?text=${encodeURIComponent(shareText + " " + websiteUrl)}`,
+    },
+    {
+      name: "Instagram",
+      icon: "instagram",
+      instagram: true,
     },
     {
       name: "X",
-      color: "#FFFFFF",
-      url: `https://twitter.com/intent/tweet?text=${encodeURIComponent(
-        shareText
-      )}&url=${encodeURIComponent(websiteUrl)}`,
+      icon: "x",
+      url: `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(websiteUrl)}`,
     },
   ];
 
-  const PlatformIcon = ({ name }) => {
+  const SocialIcon = ({ type }) => {
     const common = {
-      width: 23,
-      height: 23,
+      width: 19,
+      height: 19,
       viewBox: "0 0 24 24",
       fill: "none",
-      xmlns: "http://www.w3.org/2000/svg",
+      stroke: "currentColor",
+      strokeWidth: 1.7,
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
     };
 
-    if (name === "WhatsApp") {
+    if (type === "whatsapp") {
       return (
-        <svg {...common} fill="currentColor">
-          <path d="M12.04 2C6.55 2 2.08 6.47 2.08 11.96c0 1.75.46 3.46 1.34 4.97L2 22l5.2-1.36a9.94 9.94 0 0 0 4.84 1.26h.01c5.49 0 9.96-4.47 9.96-9.96A9.9 9.9 0 0 0 19.1 4.9 9.9 9.9 0 0 0 12.04 2Zm0 18.2a8.2 8.2 0 0 1-4.18-1.14l-.3-.18-3.09.81.82-3.01-.2-.31a8.2 8.2 0 1 1 6.95 3.83Zm4.5-6.14c-.25-.12-1.48-.73-1.71-.81-.23-.08-.4-.12-.57.12-.17.25-.65.81-.8.98-.15.17-.3.19-.56.06-.25-.12-1.07-.39-2.04-1.25-.75-.67-1.26-1.5-1.4-1.75-.15-.25-.02-.38.1-.5.11-.11.25-.29.38-.43.12-.15.16-.25.25-.42.08-.17.04-.31-.02-.44-.06-.12-.57-1.37-.78-1.88-.2-.49-.41-.42-.57-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.23.9 2.42 1.02 2.59.13.17 1.77 2.7 4.28 3.79.6.26 1.07.42 1.43.53.6.19 1.15.16 1.58.1.48-.07 1.48-.61 1.69-1.2.21-.59.21-1.1.15-1.2-.06-.1-.23-.16-.48-.28Z" />
+        <svg {...common}>
+          <path d="M20.5 11.8a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.3-4.7A8.5 8.5 0 1 1 20.5 11.8Z" />
+          <path d="M8.5 8.2c.3 2.8 3.1 5.5 6 6l1.2-1.3-2.1-1-1 1c-1.1-.5-2-1.4-2.5-2.5l1-1-1-2.1-1.6.9Z" />
         </svg>
       );
     }
 
-    if (name === "Instagram") {
+    if (type === "facebook") {
       return (
-        <svg {...common} stroke="currentColor" strokeWidth="1.8">
+        <svg {...common} fill="currentColor" stroke="none">
+          <path d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.5 1.6-1.5h1.7V3.1c-.8-.1-1.6-.1-2.4-.1-2.5 0-4.2 1.5-4.2 4.3v2.3H7.4v3.2h2.8V21h3.3Z" />
+        </svg>
+      );
+    }
+
+    if (type === "instagram") {
+      return (
+        <svg {...common}>
           <rect x="3" y="3" width="18" height="18" rx="5" />
           <circle cx="12" cy="12" r="4" />
-          <circle cx="17.5" cy="6.8" r="1" fill="currentColor" stroke="none" />
+          <circle cx="17.5" cy="6.5" r=".8" fill="currentColor" />
         </svg>
       );
     }
 
-    if (name === "Facebook") {
+    if (type === "threads") {
       return (
-        <svg {...common} fill="currentColor">
-          <path d="M13.5 21v-8.2h2.76l.41-3.2H13.5V7.56c0-.93.26-1.56 1.6-1.56h1.7V3.14A22.8 22.8 0 0 0 14.32 3c-2.46 0-4.14 1.5-4.14 4.26V9.6H7.4v3.2h2.78V21h3.32Z" />
-        </svg>
-      );
-    }
-
-    if (name === "Threads") {
-      return (
-        <svg {...common} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-          <path d="M17.8 8.2c-.9-2.5-2.8-3.9-5.6-3.9-4.1 0-6.7 3-6.7 7.7 0 4.5 2.5 7.7 6.6 7.7 3.1 0 5.3-1.8 5.3-4.5 0-2.3-1.5-3.7-4-3.7-2.1 0-3.5 1-3.5 2.6 0 1.3 1 2.2 2.4 2.2 2.5 0 4.1-2.2 4.1-5.1 0-3.5-2-5.9-5.3-5.9" />
-          <path d="M13.4 11.6c3.1.1 5.5 1.1 6.3 3" />
+        <svg {...common}>
+          <path d="M17.7 8.2c-.8-2.5-2.7-3.9-5.6-3.9-4 0-6.5 3-6.5 7.7 0 4.5 2.4 7.6 6.5 7.6 3.1 0 5.3-1.8 5.3-4.4 0-2.3-1.5-3.7-4-3.7-2 0-3.4 1-3.4 2.5 0 1.3.9 2.2 2.3 2.2 2.5 0 4.1-2.2 4.1-5.1 0-3.5-2-5.8-5.3-5.8" />
+          <path d="M13.3 11.6c3.1.1 5.5 1.1 6.3 3" />
         </svg>
       );
     }
 
     return (
-      <svg {...common} fill="currentColor">
-        <path d="M18.9 2H22l-6.78 7.75L23.2 22h-6.25l-4.9-7.36L5.6 22H2.46l7.25-8.3L1.8 2h6.4l4.43 6.73L18.9 2Zm-1.1 18h1.73L7.27 3.9H5.42L17.8 20Z" />
+      <svg {...common} fill="currentColor" stroke="none">
+        <path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3L12 14.6 5.6 22H2.5l7.2-8.3L1.8 2h6.4l4.4 6.7L18.9 2Zm-1.1 18h1.7L7.3 3.9H5.4L17.8 20Z" />
       </svg>
     );
   };
 
-  const handlePlatform = async (platform) => {
+  const handleShare = async (platform) => {
     if (platform.instagram) {
       await copyLink();
       window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
@@ -780,10 +764,9 @@ function ShareButton({ footer = false }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Share THEOREMLY"
-        className="inline-flex items-center gap-2 border border-[#62543D] px-3 py-2 text-[9px] font-medium uppercase tracking-[0.12em] text-[#D8C6A7] transition-all hover:border-[#B18B55] hover:text-[#EAE5D9]"
+        className="inline-flex items-center gap-2 border border-[#62543D] px-3 py-2 text-[9px] font-medium uppercase tracking-[0.12em] text-[#D8C6A7] transition-colors hover:border-[#B18B55] hover:text-white"
       >
-        <Share2 size={14} />
+        <Share2 size={13} />
         Share
       </button>
 
@@ -795,77 +778,61 @@ function ShareButton({ footer = false }) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setOpen(false)}
-              className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 px-4 py-6 backdrop-blur-sm"
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setOpen(false);
+              }}
+              className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/55 px-4 backdrop-blur-[5px]"
             >
               <motion.div
-                initial={{ opacity: 0, y: 22, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 15, scale: 0.97 }}
+                initial={{ opacity: 0, scale: 0.94, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: 8 }}
                 transition={{ duration: 0.22 }}
                 onClick={(event) => event.stopPropagation()}
-                className="w-full max-w-[370px] border border-[#514936] bg-[#20221D] p-5 shadow-[0_25px_90px_rgba(0,0,0,0.65)] sm:p-6"
+                className="relative w-full max-w-[345px] rounded-[15px] border border-[#DED6C7] bg-[#F5F1E9] px-6 pb-6 pt-7 text-[#292720] shadow-[0_25px_80px_rgba(0,0,0,0.3)] sm:px-[30px]"
               >
-                <div className="mb-6 flex items-start justify-between">
-                  <div>
-                    <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-[#B18B55]">
-                      Spread the knowledge
-                    </p>
-                    <h3 className="mt-2 font-serif text-[25px] text-[#EAE5D9]">
-                      Share THEOREMLY
-                    </h3>
-                    <p className="mt-1 text-[11px] text-[#918B7D]">
-                      Share this mathematics reference with others.
-                    </p>
-                  </div>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close popup"
+                  className="absolute right-4 top-4 text-[#817B70] transition-colors hover:text-[#22221F]"
+                >
+                  <X size={17} />
+                </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setOpen(false)}
-                    aria-label="Close share popup"
-                    className="flex h-8 w-8 items-center justify-center border border-[#49483D] text-[#BDB6A8] transition-colors hover:border-[#B18B55] hover:text-white"
-                  >
-                    <X size={16} />
-                  </button>
+                <div className="mb-5 text-center">
+                  <h3 className="font-serif text-[23px] tracking-[-0.04em] text-[#292720]">
+                    Share THEOREMLY
+                  </h3>
+                  <p className="mt-1 text-[11px] text-[#938C80]">
+                    Spread the word with your friends.
+                  </p>
                 </div>
 
-                <div className="space-y-1">
+                <div className="grid grid-cols-2 gap-2.5">
                   {platforms.map((platform) => (
                     <button
                       key={platform.name}
                       type="button"
-                      onClick={() => handlePlatform(platform)}
-                      className="flex w-full items-center gap-4 border border-transparent px-3 py-3.5 text-left transition-all hover:border-[#49483D] hover:bg-[#292C25]"
+                      onClick={() => handleShare(platform)}
+                      className="flex min-h-[43px] items-center justify-center gap-2 rounded-[8px] border border-[#D9D0C0] bg-[#FAF8F3] px-2 text-[11px] font-medium text-[#37352F] transition-all hover:border-[#B18B55] hover:bg-white active:scale-[0.98]"
                     >
-                      <span
-                        className="flex h-10 w-10 items-center justify-center rounded-full"
-                        style={{
-                          color: platform.color,
-                          backgroundColor: "#30332B",
-                        }}
-                      >
-                        <PlatformIcon name={platform.name} />
+                      <span className="text-[#91836C]">
+                        <SocialIcon type={platform.icon} />
                       </span>
-                      <span className="text-[13px] font-medium text-[#EAE5D9]">
-                        {platform.name === "X" ? "X (Twitter)" : platform.name}
-                      </span>
-                      <ArrowUpRight
-                        size={14}
-                        className="ml-auto text-[#77776B]"
-                      />
+                      {platform.name === "X" ? "X (Twitter)" : platform.name}
                     </button>
                   ))}
                 </div>
 
-                <div className="mt-5 border-t border-[#3A3D34] pt-4">
-                  <button
-                    type="button"
-                    onClick={copyLink}
-                    className="flex w-full items-center justify-center gap-2 border border-[#62543D] px-4 py-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#D8C6A7] transition-all hover:border-[#B18B55] hover:bg-[#B18B55] hover:text-[#171916]"
-                  >
-                    {copied ? <Check size={15} /> : <Copy size={15} />}
-                    {copied ? "Link copied!" : "Copy website link"}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={copyLink}
+                  className="mt-5 flex min-h-[43px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#22221F] text-[10px] font-semibold uppercase tracking-[0.12em] text-[#F5F1E9] transition-colors hover:bg-[#39382F] active:scale-[0.99]"
+                >
+                  {copied ? <Check size={15} /> : <Copy size={14} />}
+                  {copied ? "Link copied!" : "Copy link"}
+                </button>
               </motion.div>
             </motion.div>
           </AnimatePresence>,
@@ -874,6 +841,7 @@ function ShareButton({ footer = false }) {
     </>
   );
 }
+
 
 
 
