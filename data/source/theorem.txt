@@ -68,7 +68,7 @@ Page No: 200
 Chapter 25: Chords Of A Circle
 Theorem 25.4
 Statement:
-If two chords od a circle are congruent then they will be equidistant from the centre.
+If two chords of a circle are congruent then they will be equidistant from the centre.
 Page No: 202
 
 Chapter 25: Chords Of A Circle
